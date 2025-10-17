@@ -1,0 +1,84 @@
+<!-- templates/teamInvitationSimple.ejs - Create this for testing -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Team Invitation</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            line-height: 1.6; 
+            color: #333; 
+            max-width: 600px; 
+            margin: 0 auto; 
+            padding: 20px; 
+        }
+        .header { 
+            background: #2563eb; 
+            color: white; 
+            padding: 20px; 
+            text-align: center; 
+            border-radius: 8px 8px 0 0; 
+        }
+        .content { 
+            background: #f8fafc; 
+            padding: 30px; 
+            border-radius: 0 0 8px 8px; 
+        }
+        .button { 
+            display: inline-block; 
+            background: #2563eb; 
+            color: white; 
+            padding: 12px 24px; 
+            text-decoration: none; 
+            border-radius: 6px; 
+            margin: 20px 0; 
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎉 You're Invited to Join Our Team!</h1>
+    </div>
+    
+    <div class="content">
+        <p>Hi <strong><%= inviteeName %></strong>,</p>
+        
+        <p><strong><%= inviterName %></strong> has invited you to join their team on <%= companyName %>.</p>
+        
+        <p><strong>Your Role:</strong> <%= roleName %></p>
+        
+        <% if (isExistingUser) { %>
+            <p>Since you already have an account with us, simply click the button below to accept the invitation.</p>
+        <% } else { %>
+            <p>You'll need to create a new account to join the team. Don't worry - it only takes a minute!</p>
+        <% } %>
+        
+        <div style="text-align: center;">
+            <a href="<%= invitationLink %>" class="button">
+                <% if (isExistingUser) { %>
+                    Accept Invitation & Join Team
+                <% } else { %>
+                    Create Account & Join Team
+                <% } %>
+            </a>
+        </div>
+        
+        <p><strong>⏰ Important:</strong> This invitation expires on <strong><%= expiryDate %></strong>.</p>
+        
+        <% if (typeof isResend !== 'undefined' && isResend) { %>
+            <p><em>This is a reminder email - the previous invitation link has been updated.</em></p>
+        <% } %>
+        
+        <p>If you have any questions, feel free to contact <strong><%= inviterName %></strong> directly.</p>
+        
+        <p>Welcome to the team! 🚀</p>
+    </div>
+    
+    <div style="text-align: center; color: #64748b; margin-top: 30px; font-size: 14px;">
+        <p>This invitation was sent by <%= companyName %><br>
+        If you weren't expecting this invitation, you can safely ignore this email.</p>
+    </div>
+</body>
+</html>

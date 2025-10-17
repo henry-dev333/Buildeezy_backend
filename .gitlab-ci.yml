@@ -1,0 +1,331 @@
+stages:
+  - build_dev
+  - deploy_dev
+  - build_stag
+  - deploy_stag
+  - build_prod
+  - deploy_prod
+
+#########################
+# Build for Development #
+#########################
+build_dev:
+  stage: build_dev
+  image: node:20
+  script:
+    - echo "Building the project from the development branch"
+    - git checkout development
+    - npm install --legacy-peer-deps
+    - npm run build
+    - if [ ! -d build/services/templates ]; then mkdir -p build/services/templates; fi
+    - cp -r src/services/templates/* build/services/templates/
+    - cp package.json build/
+    - cp package-lock.json build/
+  artifacts:
+    paths:
+      - build/
+    expire_in: 1 hour
+  only:
+    - development
+
+###############################
+# Deploy to Development Env  #
+###############################
+deploy_dev:
+  stage: deploy_dev
+  image: node:20
+  before_script:
+    - apt-get update && apt-get install -y rsync
+    - echo "$EC2_PEM_FILE" | base64 -d > ec2-key.pem
+    - chmod 400 ec2-key.pem
+  script:
+    # 1. Create .env file from environment variables
+    - echo "NODE_ENV='development'" > .env
+    - echo "HOST='$DATABASE_HOST_DEV'" >> .env
+    - echo "DATABASE='$DATABASE_DEV'" >> .env
+    - echo "DATABASE_USERNAME='$DATABASE_USERNAME_DEV'" >> .env
+    - echo "DATABASE_PASSWORD='$DATABASE_PASSWORD_DEV'" >> .env
+    - echo "DATABASE_HOST='$DATABASE_HOST_DEV'" >> .env
+    - echo "GOOGLE_REDIRECT_URL='$GOOGLE_REDIRECT_URL_DEV'" >> .env
+    - echo "USER_UPLOAD_BUCKET='$USER_UPLOAD_BUCKET_DEV'" >> .env
+    - echo "USER_UPLOAD_URL='$USER_UPLOAD_URL_DEV'" >> .env
+    - echo "VERIFF_KEY='$VERIFF_KEY_DEV'" >> .env
+    - echo "VERIFF_API_URL='$VERIFF_API_URL_DEV'" >> .env
+    - echo "TOKEN_PRIVATE_KEY='$TOKEN_PRIVATE_KEY_DEV'" >> .env
+    - echo "FIREBASE_PROJECT_ID='$FIREBASE_PROJECT_ID_DEV'" >> .env
+    - echo "FIREBASE_PRIVATE_KEY='$FIREBASE_PRIVATE_KEY_DEV'" >> .env
+    - echo "FIREBASE_CLIENT_EMAIL='$FIREBASE_CLIENT_EMAIL_DEV'" >> .env
+    - echo "GOOGLE_CLIENT_ID='$GOOGLE_CLIENT_ID_DEV'" >> .env
+    - echo "GOOGLE_CLIENT_SECRET='$GOOGLE_CLIENT_SECRET_DEV'" >> .env
+    - echo "EMAIL='$EMAIL_DEV'" >> .env
+    - echo "EMAIL_PASSWORD='$EMAIL_PASSWORD_DEV'" >> .env
+    - echo "TWILLIO_ACCOUNT_SID='$TWILLIO_ACCOUNT_SID_DEV'" >> .env
+    - echo "TWILLIO_AUTH_TOKEN='$TWILLIO_AUTH_TOKEN_DEV'" >> .env
+    - echo "TWILLIO_NUMBER='$TWILLIO_NUMBER_DEV'" >> .env
+    - echo "TWILLIO_CONTENT_ID='$TWILLIO_CONTENT_ID_DEV'" >> .env
+    - echo "TWILIO_CLIENT_REVIEW_CONTENT_ID='$TWILIO_CLIENT_REVIEW_CONTENT_ID_DEV'" >> .env
+    - echo "TWILLIO_SERVICE_ID='$TWILLIO_SERVICE_ID_DEV'" >> .env
+    - echo "AWS_ACCESS_KEY_ID='$AWS_ACCESS_KEY_ID_DEV'" >> .env
+    - echo "AWS_SECRET_ACCESS_KEY='$AWS_SECRET_ACCESS_KEY_DEV'" >> .env
+    - echo "AWS_REGION='$AWS_REGION_DEV'" >> .env
+    - echo "ENCRYPTION_PUBLIC_KEY='$ENCRYPTION_PUBLIC_KEY_DEV'" >> .env
+    - echo "ENCRYPTION_PRIVATE_KEY='$ENCRYPTION_PRIVATE_KEY_DEV'" >> .env
+    - echo "STREAM_API_KEY='$STREAM_API_KEY_DEV'" >> .env
+    - echo "STREAM_API_SECRET='$STREAM_API_SECRET_DEV'" >> .env
+    - echo "STRIPE_PUBLISHABLE_KEY='$STRIPE_PUBLISHABLE_KEY_DEV'" >> .env
+    - echo "STRIPE_SECRET_KEY='$STRIPE_SECRET_KEY_DEV'" >> .env
+    - echo "PAWAPAY_TOKEN='$PAWAPAY_TOKEN_DEV'" >> .env
+    - echo "PAWAPAY_BASE_URL='$PAWAPAY_BASE_URL_DEV'" >> .env
+    - echo "FRONTEND_URL='$FRONTEND_URL_DEV'" >> .env
+    - echo "PUBNUB_PUBLISH_KEY='$PUBNUB_PUBLISH_KEY_DEV'" >> .env
+    - echo "PUBNUB_SUBSCRIBE_KEY='$PUBNUB_SUBSCRIBE_KEY_DEV'" >> .env
+    - echo "PUBNUB_SECRET_KEY='$PUBNUB_SECRET_KEY_DEV'" >> .env
+    - echo "PUBNUB_USER_ID='$PUBNUB_USER_ID_DEV'" >> .env
+    - echo "SENDGRID_API_KEY='$SENDGRID_API_KEY_DEV'" >> .env
+    - echo "GOOGLE_APPLICATION_CREDENTIALS='$GOOGLE_APPLICATION_CREDENTIALS_DEV'" >> .env
+    - echo "PAYSTACK_SECRET_KEY='$PAYSTACK_SECRET_KEY_DEV'" >> .env
+    - echo "PAYSTACK_PUBLIC_KEY='$PAYSTACK_PUBLIC_KEY_DEV'" >> .env
+    - echo "MESSAGEBIRD_API_KEY='$MESSAGEBIRD_API_KEY_DEV'" >> .env
+    - echo "MESSAGEBIRD_BASE_URL='$MESSAGEBIRD_BASE_URL_DEV'" >> .env
+    - echo "MESSAGEBIRD_CHANNEL_ID='$MESSAGEBIRD_CHANNEL_ID_DEV'" >> .env
+    - echo "MESSAGEBIRD_WORKSPACE_ID='$MESSAGEBIRD_WORKSPACE_ID_DEV'" >> .env
+    - echo "START_BUTTON_PUBLIC_KEY='$START_BUTTON_PUBLIC_KEY_DEV'" >> .env
+    - echo "START_BUTTON_SECRET_KEY='$START_BUTTON_SECRET_KEY_DEV'" >> .env
+
+
+    - rsync -avz -e "ssh -i ec2-key.pem -o StrictHostKeyChecking=no" package.json ubuntu@$EC2_INSTANCE_IP_DEV:/home/ubuntu/buildeezy_dev/
+    - rsync -avz -e "ssh -i ec2-key.pem -o StrictHostKeyChecking=no" package-lock.json ubuntu@$EC2_INSTANCE_IP_DEV:/home/ubuntu/buildeezy_dev/
+
+    # 2. Pull Latest and Install Packages
+    - ssh -i ec2-key.pem -o StrictHostKeyChecking=no ubuntu@$EC2_INSTANCE_IP_DEV "
+      cd /home/ubuntu/buildeezy_dev/ &&
+      npm install --legacy-peer-deps"
+
+    # 3. Sync build artifacts and .env file to the server using rsync
+    - rsync -avz -e "ssh -i ec2-key.pem -o StrictHostKeyChecking=no" build/ ubuntu@$EC2_INSTANCE_IP_DEV:/home/ubuntu/buildeezy_dev/build/
+    - rsync -avz -e "ssh -i ec2-key.pem -o StrictHostKeyChecking=no" .env ubuntu@$EC2_INSTANCE_IP_DEV:/home/ubuntu/buildeezy_dev/build/
+
+    # 4. Restart PM2 (no stop / delete)
+    - ssh -i ec2-key.pem -o StrictHostKeyChecking=no ubuntu@$EC2_INSTANCE_IP_DEV "
+      pm2 restart buildeezy_dev || PORT=8000 NODE_ENV=development pm2 start /home/ubuntu/buildeezy_dev/build/main.js --name buildeezy_dev --update-env --node-args="--security-revert=CVE-2023-46809";
+      pm2 save"
+
+  dependencies:
+    - build_dev
+  only:
+    - development
+  after_script:
+    - rm -f ec2-key.pem
+
+#########################
+# Build for Staging Env #
+#########################
+build_stag:
+  stage: build_stag
+  image: node:20
+  script:
+    - echo "Building the project from the staging branch"
+    - git checkout staging
+    - npm install --legacy-peer-deps
+    - npm run build
+    - if [ ! -d build/services/templates ]; then mkdir -p build/services/templates; fi
+    - cp -r src/services/templates/* build/services/templates/
+    - cp package.json build/
+    - cp package-lock.json build/
+  artifacts:
+    paths:
+      - build/
+    expire_in: 1 hour
+  only:
+    - staging
+
+##############################
+# Deploy to Staging Env     #
+##############################
+deploy_stag:
+  stage: deploy_stag
+  image: node:20
+  before_script:
+    - apt-get update && apt-get install -y rsync
+    - echo "$EC2_PEM_FILE" | base64 -d > ec2-key.pem
+    - chmod 400 ec2-key.pem
+  script:
+    # 1. Create .env file from environment variables
+    - echo "NODE_ENV='staging'" > .env
+    - echo "DATABASE='$DATABASE_STAG'" >> .env
+    - echo "DATABASE_USERNAME='$DATABASE_USERNAME_STAG'" >> .env
+    - echo "DATABASE_PASSWORD='$DATABASE_PASSWORD_STAG'" >> .env
+    - echo "GOOGLE_REDIRECT_URL='$GOOGLE_REDIRECT_URL_STAG'" >> .env
+    - echo "USER_UPLOAD_BUCKET='$USER_UPLOAD_BUCKET_STAG'" >> .env
+    - echo "USER_UPLOAD_URL='$USER_UPLOAD_URL_STAG'" >> .env
+    - echo "VERIFF_KEY='$VERIFF_KEY_STAG'" >> .env
+    - echo "VERIFF_API_URL='$VERIFF_API_URL_STAG'" >> .env
+    - echo "TOKEN_PRIVATE_KEY='$TOKEN_PRIVATE_KEY_STAG'" >> .env
+    - echo "FIREBASE_PROJECT_ID='$FIREBASE_PROJECT_ID_STAG'" >> .env
+    - echo "FIREBASE_PRIVATE_KEY='$FIREBASE_PRIVATE_KEY_STAG'" >> .env
+    - echo "FIREBASE_CLIENT_EMAIL='$FIREBASE_CLIENT_EMAIL_STAG'" >> .env
+    - echo "GOOGLE_CLIENT_ID='$GOOGLE_CLIENT_ID_STAG'" >> .env
+    - echo "GOOGLE_CLIENT_SECRET='$GOOGLE_CLIENT_SECRET_STAG'" >> .env
+    - echo "EMAIL='$EMAIL_STAG'" >> .env
+    - echo "EMAIL_PASSWORD='$EMAIL_PASSWORD_STAG'" >> .env
+    - echo "TWILLIO_ACCOUNT_SID='$TWILLIO_ACCOUNT_SID_STAG'" >> .env
+    - echo "TWILLIO_AUTH_TOKEN='$TWILLIO_AUTH_TOKEN_STAG'" >> .env
+    - echo "TWILLIO_NUMBER='$TWILLIO_NUMBER_STAG'" >> .env
+    - echo "TWILLIO_CONTENT_ID='$TWILLIO_CONTENT_ID_STAG'" >> .env
+    - echo "TWILIO_CLIENT_REVIEW_CONTENT_ID='$TWILIO_CLIENT_REVIEW_CONTENT_ID_STAG'" >> .env
+    - echo "TWILLIO_SERVICE_ID='$TWILLIO_SERVICE_ID_STAG'" >> .env
+    - echo "AWS_ACCESS_KEY_ID='$AWS_ACCESS_KEY_ID_STAG'" >> .env
+    - echo "AWS_SECRET_ACCESS_KEY='$AWS_SECRET_ACCESS_KEY_STAG'" >> .env
+    - echo "AWS_REGION='$AWS_REGION_STAG'" >> .env
+    - echo "ENCRYPTION_PUBLIC_KEY='$ENCRYPTION_PUBLIC_KEY_STAG'" >> .env
+    - echo "ENCRYPTION_PRIVATE_KEY='$ENCRYPTION_PRIVATE_KEY_STAG'" >> .env
+    - echo "STREAM_API_KEY='$STREAM_API_KEY_STAG'" >> .env
+    - echo "STREAM_API_SECRET='$STREAM_API_SECRET_STAG'" >> .env
+    - echo "STRIPE_PUBLISHABLE_KEY='$STRIPE_PUBLISHABLE_KEY_STAG'" >> .env
+    - echo "STRIPE_SECRET_KEY='$STRIPE_SECRET_KEY_STAG'" >> .env
+    - echo "PAWAPAY_TOKEN='$PAWAPAY_TOKEN_STAG'" >> .env
+    - echo "PAWAPAY_BASE_URL='$PAWAPAY_BASE_URL_STAG'" >> .env
+    - echo "FRONTEND_URL='$FRONTEND_URL_STAG'" >> .env
+    - echo "SENDGRID_API_KEY='$SENDGRID_API_KEY_STAG'" >> .env
+    - echo "GOOGLE_APPLICATION_CREDENTIALS='$GOOGLE_APPLICATION_CREDENTIALS_STAG'" >> .env
+    - echo "PAYSTACK_SECRET_KEY='$PAYSTACK_SECRET_KEY_STAG'" >> .env
+    - echo "PAYSTACK_PUBLIC_KEY='$PAYSTACK_PUBLIC_KEY_STAG'" >> .env
+    - echo "PUBNUB_PUBLISH_KEY='$PUBNUB_PUBLISH_KEY_STAG'" >> .env
+    - echo "PUBNUB_SUBSCRIBE_KEY='$PUBNUB_SUBSCRIBE_KEY_STAG'" >> .env
+    - echo "PUBNUB_SECRET_STAG='$PUBNUB_SECRET_KEY_STAG'" >> .env
+    - echo "PUBNUB_USER_ID='$PUBNUB_USER_ID_STAG'" >> .env
+    - echo "MESSAGEBIRD_API_KEY='$MESSAGEBIRD_API_KEY_STAG'" >> .env
+    - echo "MESSAGEBIRD_BASE_URL='$MESSAGEBIRD_BASE_URL_STAG'" >> .env
+    - echo "MESSAGEBIRD_CHANNEL_ID='$MESSAGEBIRD_CHANNEL_ID_STAG'" >> .env
+    - echo "MESSAGEBIRD_WORKSPACE_ID='$MESSAGEBIRD_WORKSPACE_ID_STAG'" >> .env
+    - echo "START_BUTTON_PUBLIC_KEY='$START_BUTTON_PUBLIC_KEY_STAG'" >> .env
+    - echo "START_BUTTON_SECRET_KEY='$START_BUTTON_SECRET_KEY_STAG'" >> .env
+
+
+    # 2. Pull Latest and Install Packages
+    - ssh -i ec2-key.pem -o StrictHostKeyChecking=no ubuntu@$EC2_INSTANCE_IP "
+      cd /home/ubuntu/buildeezy_stage/buildeezy-backend-app &&
+      npm install --legacy-peer-deps
+      "
+
+    # 3. Sync build artifacts and .env file to the server using rsync
+    - rsync -avz -e "ssh -i ec2-key.pem -o StrictHostKeyChecking=no" build/ ubuntu@$EC2_INSTANCE_IP:/home/ubuntu/buildeezy_stage/buildeezy-backend-app/build/
+    - rsync -avz -e "ssh -i ec2-key.pem -o StrictHostKeyChecking=no" .env ubuntu@$EC2_INSTANCE_IP:/home/ubuntu/buildeezy_stage/buildeezy-backend-app/build/
+
+    # 4. Restart PM2 (no stop / delete)
+    - ssh -i ec2-key.pem -o StrictHostKeyChecking=no ubuntu@$EC2_INSTANCE_IP "
+      pm2 restart buildeezy_stag || PORT=8001 NODE_ENV=staging pm2 start /home/ubuntu/buildeezy_stage/buildeezy-backend-app/build/main.js --name buildeezy_stag --update-env;
+      pm2 save
+      "
+  dependencies:
+    - build_stag
+  only:
+    - staging
+  after_script:
+    - rm -f ec2-key.pem
+
+###########################
+# Build for Production Env#
+###########################
+build_prod:
+  stage: build_prod
+  image: node:20
+  script:
+    - echo "Building the project from the production branch"
+    - git checkout production-live
+    - npm install --legacy-peer-deps
+    - npm run build
+    - if [ ! -d build/services/templates ]; then mkdir -p build/services/templates; fi
+    - cp -r src/services/templates/* build/services/templates/
+    - cp package.json build/
+    - cp package-lock.json build/
+  artifacts:
+    paths:
+      - build/
+    expire_in: 1 hour
+  only:
+    - production-live
+
+############################
+# Deploy to Production Env #
+############################
+deploy_prod:
+  stage: deploy_prod
+  image: node:20
+  before_script:
+    - apt-get update && apt-get install -y rsync
+    - echo "$EC2_PEM_FILE" | base64 -d > ec2-key.pem
+    - chmod 400 ec2-key.pem
+  script:
+    # 1. Create .env file from environment variables
+    - echo "NODE_ENV='production'" > .env
+    - echo "DATABASE='$DATABASE_PROD'" >> .env
+    - echo "DATABASE_USERNAME='$DATABASE_USERNAME_PROD'" >> .env
+    - echo "DATABASE_PASSWORD='$DATABASE_PASSWORD_PROD'" >> .env
+    - echo "GOOGLE_REDIRECT_URL='$GOOGLE_REDIRECT_URL_PROD'" >> .env
+    - echo "USER_UPLOAD_BUCKET='$USER_UPLOAD_BUCKET_PROD'" >> .env
+    - echo "USER_UPLOAD_URL='$USER_UPLOAD_URL_PROD'" >> .env
+    - echo "VERIFF_KEY='$VERIFF_KEY_PROD'" >> .env
+    - echo "VERIFF_API_URL='$VERIFF_API_URL_PROD'" >> .env
+    - echo "TOKEN_PRIVATE_KEY='$TOKEN_PRIVATE_KEY_PROD'" >> .env
+    - echo "FIREBASE_PROJECT_ID='$FIREBASE_PROJECT_ID_PROD'" >> .env
+    - echo "FIREBASE_PRIVATE_KEY='$FIREBASE_PRIVATE_KEY_PROD'" >> .env
+    - echo "FIREBASE_CLIENT_EMAIL='$FIREBASE_CLIENT_EMAIL_PROD'" >> .env
+    - echo "GOOGLE_CLIENT_ID='$GOOGLE_CLIENT_ID_PROD'" >> .env
+    - echo "GOOGLE_CLIENT_SECRET='$GOOGLE_CLIENT_SECRET_PROD'" >> .env
+    - echo "EMAIL='$EMAIL_PROD'" >> .env
+    - echo "EMAIL_PASSWORD='$EMAIL_PASSWORD_PROD'" >> .env
+    - echo "TWILLIO_ACCOUNT_SID='$TWILLIO_ACCOUNT_SID_PROD'" >> .env
+    - echo "TWILLIO_AUTH_TOKEN='$TWILLIO_AUTH_TOKEN_PROD'" >> .env
+    - echo "TWILLIO_NUMBER='$TWILLIO_NUMBER_PROD'" >> .env
+    - echo "TWILLIO_CONTENT_ID='$TWILLIO_CONTENT_ID_PROD'" >> .env
+    - echo "TWILLIO_SERVICE_ID='$TWILLIO_SERVICE_ID_PROD'" >> .env
+    - echo "AWS_ACCESS_KEY_ID='$AWS_ACCESS_KEY_ID_PROD'" >> .env
+    - echo "AWS_SECRET_ACCESS_KEY='$AWS_SECRET_ACCESS_KEY_PROD'" >> .env
+    - echo "AWS_REGION='$AWS_REGION_PROD'" >> .env
+    - echo "ENCRYPTION_PUBLIC_KEY='$ENCRYPTION_PUBLIC_KEY_PROD'" >> .env
+    - echo "ENCRYPTION_PRIVATE_KEY='$ENCRYPTION_PRIVATE_KEY_PROD'" >> .env
+    - echo "STREAM_API_KEY='$STREAM_API_KEY_PROD'" >> .env
+    - echo "STREAM_API_SECRET='$STREAM_API_SECRET_PROD'" >> .env
+    - echo "STRIPE_PUBLISHABLE_KEY='$STRIPE_PUBLISHABLE_KEY_PROD'" >> .env
+    - echo "STRIPE_SECRET_KEY='$STRIPE_SECRET_KEY_PROD'" >> .env
+    - echo "PAWAPAY_TOKEN='$PAWAPAY_TOKEN_PROD'" >> .env
+    - echo "PAWAPAY_BASE_URL='$PAWAPAY_BASE_URL_PROD'" >> .env
+    - echo "FRONTEND_URL='$FRONTEND_URL_PROD'" >> .env
+    - echo "SENDGRID_API_KEY='$SENDGRID_API_KEY_PROD'" >> .env
+    - echo "GOOGLE_APPLICATION_CREDENTIALS='$GOOGLE_APPLICATION_CREDENTIALS_PROD'" >> .env
+    - echo "PAYSTACK_SECRET_KEY='$PAYSTACK_SECRET_KEY_PROD'" >> .env
+    - echo "PAYSTACK_PUBLIC_KEY='$PAYSTACK_PUBLIC_KEY_PROD'" >> .env
+    - echo "PUBNUB_PUBLISH_KEY='$PUBNUB_PUBLISH_KEY_PROD'" >> .env
+    - echo "PUBNUB_SUBSCRIBE_KEY='$PUBNUB_SUBSCRIBE_KEY_PROD'" >> .env
+    - echo "PUBNUB_SECRET_KEY='$PUBNUB_SECRET_KEY_PROD'" >> .env
+    - echo "PUBNUB_USER_ID='$PUBNUB_USER_ID_PROD'" >> .env
+    - echo "TWILIO_CLIENT_REVIEW_CONTENT_ID='$TWILIO_CLIENT_REVIEW_CONTENT_ID_PROD'" >> .env
+    - echo "MESSAGEBIRD_API_KEY='$MESSAGEBIRD_API_KEY_PROD'" >> .env
+    - echo "MESSAGEBIRD_BASE_URL='$MESSAGEBIRD_BASE_URL_PROD'" >> .env
+    - echo "MESSAGEBIRD_CHANNEL_ID='$MESSAGEBIRD_CHANNEL_ID_PROD'" >> .env
+    - echo "MESSAGEBIRD_WORKSPACE_ID='$MESSAGEBIRD_WORKSPACE_ID_PROD'" >> .env
+    - echo "START_BUTTON_PUBLIC_KEY='$START_BUTTON_PUBLIC_KEY_PROD'" >> .env
+    - echo "START_BUTTON_SECRET_KEY='$START_BUTTON_SECRET_KEY_PROD'" >> .env
+
+    # 2. Pull Latest and Install Packages
+    - ssh -i ec2-key.pem -o StrictHostKeyChecking=no ubuntu@$EC2_INSTANCE_IP "
+      cd /home/ubuntu/buildeezy_prod/buildeezy-backend-app &&
+      npm install --legacy-peer-deps
+      "
+
+    # 3. Sync build artifacts and .env file to the server using rsync
+    - rsync -avz -e "ssh -i ec2-key.pem -o StrictHostKeyChecking=no" build/ ubuntu@$EC2_INSTANCE_IP:/home/ubuntu/buildeezy_prod/buildeezy-backend-app/build/
+    - rsync -avz -e "ssh -i ec2-key.pem -o StrictHostKeyChecking=no" .env ubuntu@$EC2_INSTANCE_IP:/home/ubuntu/buildeezy_prod/buildeezy-backend-app/build/
+
+    # 4. Restart PM2 (no stop / delete)
+    - ssh -i ec2-key.pem -o StrictHostKeyChecking=no ubuntu@$EC2_INSTANCE_IP "
+      pm2 restart buildeezy_prod || PORT=8002 NODE_ENV=production pm2 start /home/ubuntu/buildeezy_prod/buildeezy-backend-app/build/main.js --name buildeezy_prod --update-env;
+      pm2 save
+      "
+  dependencies:
+    - build_prod
+  only:
+    - production-live
+  after_script:
+    - rm -f ec2-key.pem

@@ -1,0 +1,13 @@
+.idea/
+.vscode/
+node_modules/
+tmp/
+temp/
+test.json
+.env
+build/
+.env.dev
+.env.staging
+.env.production
+buildeezy_dev.pem
+buildeezy-d1032bfb7711.json

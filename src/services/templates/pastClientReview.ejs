@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f9f9f9;
+            margin: 0;
+            padding: 0;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 20px auto;
+            background-color: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .header {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-align: center;
+            color: #709a1c;
+        }
+
+        .content {
+            font-size: 16px;
+            color: #333;
+            line-height: 1.5;
+        }
+
+        .button {
+            display: block;
+            width: 200px;
+            background-color: #709a1c;
+            color: white !important;
+            text-align: center;
+            padding: 12px 0;
+            margin: 25px auto;
+            border-radius: 5px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .footer {
+            margin-top: 30px;
+            font-size: 14px;
+            color: #777;
+            text-align: center;
+        }
+
+        .details {
+            background-color: #f5f5f5;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+
+        .detail-row {
+            margin-bottom: 8px;
+        }
+
+        .detail-label {
+            font-weight: bold;
+            display: inline-block;
+            width: 120px;
+        }
+        
+        .note {
+            text-align: center;
+            font-size: 12px;
+            color: #666;
+            margin: 20px 0 0 0;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            Review Request from Your Professional
+        </div>
+        <div class="content">
+            <p>Hello <%= clientName %>,</p>
+
+            <p>We hope you're doing well!</p>
+
+            <p><strong><%= AddedBy %></strong>, a professional/contractor you worked with in the past, has added you as a past client on Buildeezy.</p>
+
+            <p>They'd appreciate it if you could share your feedback by leaving a short review of your experience.</p>
+
+            <a href="<%= reviewLink %>" class="button" target="_blank" rel="noopener noreferrer"
+                style="color: white !important;">Leave a Review</a>
+
+            <p>Thank you for your time and support.</p>
+
+            <p>Best Wishes,</p>
+
+            <p>Buildeezy</p>
+        </div>
+        <div class="footer">
+            Need help? <a href="https://buildeezy.com" style="color: #709a1c;">Contact our support team</a>.
+        </div>
+    </div>
+</body>
+
+
+</html>

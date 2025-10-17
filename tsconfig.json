@@ -1,0 +1,32 @@
+{
+   "compilerOptions": {
+     "lib": ["es2020"],
+     "target": "es2020",
+     "module": "commonjs",
+     "moduleResolution": "node",
+     "outDir": "./build",
+     "emitDecoratorMetadata": true,
+     "experimentalDecorators": true,
+     "strictPropertyInitialization": false,
+     "importHelpers": true,
+     "allowJs": true,
+     "checkJs": true,
+     "removeComments": true,
+     "sourceMap": true,
+     "esModuleInterop": true,
+     "strict": false, 
+     "skipLibCheck": true ,
+     "types": [ "node"],
+     "forceConsistentCasingInFileNames": true,
+     "typeRoots": [
+       "node_modules/@types",
+       "./types",
+       "src/types"
+     ]
+   },
+   "include": [
+    "src/**/*.ts",
+    ],
+   "ts-node": { "transpileOnly": true }
+ }
+ 
